@@ -27,6 +27,29 @@ jobs:
       - name: Verifier la syntaxe JavaScript
         run: node --check index.js
 
+      - name: Demarrer l'API pour les tests
+        run: node index.js > app.log 2>&1 &
+
+      - name: Tester la route health
+        run: |
+          for i in {1..10}; do
+            if curl -fsS http://localhost:3000/health; then
+              break
+            fi
+            sleep 1
+          done
+
+          node -e "
+            fetch('http://localhost:3000/health')
+              .then(res => res.json())
+              .then(data => {
+                if (data.status !== 'OK') {
+                  throw new Error('Test health echoue');
+                }
+                console.log('Test health reussi');
+              });
+          "
+
       - name: Construire l'image Docker
         run: docker build -t au-suivant-api:1.0 .
 
@@ -34,8 +57,8 @@ jobs:
         if: github.event_name == 'push'
         uses: docker/login-action@v3
         with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          username: \${{ secrets.DOCKERHUB_USERNAME }}
+          password: \${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Publier l'image Docker sur Docker Hub
         if: github.event_name == 'push'
