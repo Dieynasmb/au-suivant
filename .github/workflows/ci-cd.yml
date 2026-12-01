@@ -72,8 +72,30 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Publier l'image Docker sur Docker Hub
+      - name: Publier les images sur Docker Hub
         if: github.event_name == 'push'
         run: |
           docker tag au-suivant-api:1.0 dieynabasamb903/au-suivant-api:latest
+          docker tag au-suivant-api:1.0 dieynabasamb903/au-suivant-api:${{ github.sha }}
+
           docker push dieynabasamb903/au-suivant-api:latest
+          docker push dieynabasamb903/au-suivant-api:${{ github.sha }}
+
+  deploy:
+    name: Deployer sur Kubernetes local
+    runs-on: [self-hosted, Windows, X64]
+    needs: build-and-push
+
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Verifier le cluster Kubernetes
+        run: kubectl config current-context
+
+      - name: Mettre a jour le deployment
+        run: |
+          kubectl set image deployment/au-suivant-api au-suivant-api=dieynabasamb903/au-suivant-api:${{ github.sha }}
+
+      - name: Attendre le deploiement
+        run: |
+          kubectl rollout status deployment/au-suivant-api --timeout=120s
