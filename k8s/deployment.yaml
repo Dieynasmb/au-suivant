@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: au-suivant-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: au-suivant-api
+  template:
+    metadata:
+      labels:
+        app: au-suivant-api
+    spec:
+      containers:
+        - name: au-suivant-api
+          image: au-suivant-api:1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3000
